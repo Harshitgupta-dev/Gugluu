@@ -30,7 +30,7 @@ namespace UtilsGugluu
             c_ExecutablePathBuffer.data(),
             static_cast<DWORD>(c_ExecutablePathBuffer.size()));
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             c_PathLength != 0 && c_PathLength < c_ExecutablePathBuffer.size(),
             "Unable to determine Gugluu's executable path (Windows error "
             << GetLastError() << ").");
@@ -46,7 +46,7 @@ namespace UtilsGugluu
             c_ExecutablePath.data(), &c_PathLength);
         if (c_Result != 0)
         {
-            GUGLUU_ASSERT(
+            CORE_ASSERT(
                 c_PathLength > c_ExecutablePath.size(),
                 "Unable to determine Gugluu's executable path size.");
             c_ExecutablePath.resize(c_PathLength);
@@ -54,7 +54,7 @@ namespace UtilsGugluu
                 c_ExecutablePath.data(), &c_PathLength);
         }
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             c_Result == 0,
             "Unable to determine Gugluu's executable path.");
         return std::filesystem::weakly_canonical(
@@ -67,7 +67,7 @@ namespace UtilsGugluu
                 "/proc/self/exe",
                 c_ExecutablePath.data(),
                 c_ExecutablePath.size());
-            GUGLUU_ASSERT(
+            CORE_ASSERT(
                 c_PathLength >= 0,
                 "Unable to determine Gugluu's executable path.");
 
@@ -79,7 +79,7 @@ namespace UtilsGugluu
                     .parent_path();
             }
 
-            GUGLUU_ASSERT(
+            CORE_ASSERT(
                 c_ExecutablePath.size() <= 1024 * 1024,
                 "Executable path exceeds the supported length.");
             c_ExecutablePath.resize(c_ExecutablePath.size() * 2);
@@ -104,7 +104,7 @@ namespace UtilsGugluu
                 break;
         }
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             false,
             "Unable to locate the Gugluu workspace from working directory: "
             << c_CurrentPath.string());

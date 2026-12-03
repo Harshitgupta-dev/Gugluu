@@ -82,7 +82,7 @@ std::string FileRecord::s_ReadFile(
 {
     std::ifstream file(a_FilePath, std::ios::binary);
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         file.is_open(),
         "Unable to open file for reading: " << a_FilePath.string());
 
@@ -91,7 +91,7 @@ std::string FileRecord::s_ReadFile(
 
     std::string content(begin, end);
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         !file.bad(),
         "Unable to finish reading file: " << a_FilePath.string());
 

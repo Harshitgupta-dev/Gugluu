@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Gugluu/src/FileEmbeddings/DataLoader.h"
-#include "Gugluu/src/SimilarityModel/FAISS.h"
+#include "Semantic-engine/src/SemanticEngine.h"
 
 class FileRanker final
 {
@@ -14,7 +14,7 @@ public:
 
 	static std::vector<RankedFile> s_Rank(
 		const DataLoader::Data& a_FileData,
-		const std::vector<SimilarityResult>& a_ChunkMatches)
+		const std::vector<SemanticEngine::SimilarityResult>& a_ChunkMatches)
 	{
 		struct ChunkScores
 		{
@@ -31,7 +31,7 @@ public:
 		for (std::size_t i = 0; i < a_FileData.files.size(); ++i)
 			fileIndexById.emplace(a_FileData.files[i].GetId(), i);
 
-		for (const SimilarityResult& match : a_ChunkMatches)
+		for (const SemanticEngine::SimilarityResult& match : a_ChunkMatches)
 		{
 			if (match.ChunkIndex >= a_FileData.chunkEmbeddings.owner.size())
 				throw std::logic_error("Matched chunk has no owner ID.");

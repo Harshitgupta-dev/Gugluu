@@ -16,18 +16,21 @@ import sys
 import tarfile
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path, PurePosixPath
-from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
-VENDOR = ROOT / "Gugluu" / "Vendor"
-PROJECT_DIR = ROOT / "Gugluu"
+VENDOR = ROOT / "Semantic-engine" / "vendor"
+CORE_VENDOR = ROOT / "core" / "vendor"
 BUILD = ROOT / "Build" / "Dependencies"
 DOWNLOADS = BUILD / "downloads"
-PREMAKE_VERSION = "5.0.0-beta2"
+PREMAKE_VERSION = "5.0.0-beta8"
 PREMAKE_ARCHIVE_SHA256 = {
-	"premake-5.0.0-beta2-windows.zip": "87cfa10ed52fd1f4e835f738ac1033ff302035758671400fec078b700c622c54",
+	"premake-5.0.0-beta8-linux.tar.gz": "63edd3e7461eebdd45b500a3c7e8ad4e7a67d68f230010f9a97cbb71b4ec59c8",
+	"premake-5.0.0-beta8-macosx-x64.tar.gz": "84b5fa5a432dcebdc3dd12e8677d10e38e5b32a3fe06d83ae68967e4f5e2db8a",
+	"premake-5.0.0-beta8-macosx.tar.gz": "fa73a46f093fa6f17494a3d063421aa6cae3ea825a61c62dd59fc2f07a256d03",
+	"premake-5.0.0-beta8-windows.zip": "e64ce2ed8778e0098f63674cca61fe33941b5f0c8d9a4afd651152bdea3758ab",
 }
 ONNX_VERSION = "1.31.1"
 MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
@@ -489,7 +492,7 @@ def ensure_runtime_assets(system: str, arch: str) -> None:
 
 
 def ensure_spdlog() -> None:
-	header = VENDOR / "spdlog" / "include" / "spdlog" / "spdlog.h"
+	header = CORE_VENDOR / "spdlog" / "include" / "spdlog" / "spdlog.h"
 	if header.is_file():
 		print("Using vendored spdlog")
 		return
@@ -502,8 +505,9 @@ def ensure_spdlog() -> None:
 	source = staging / "spdlog-1.17.0"
 	if not (source / "include" / "spdlog" / "spdlog.h").is_file():
 		raise RuntimeError("The spdlog archive did not contain its expected headers")
-	shutil.rmtree(VENDOR / "spdlog", ignore_errors=True)
-	shutil.copytree(source, VENDOR / "spdlog")
+	CORE_VENDOR.mkdir(parents=True, exist_ok=True)
+	shutil.rmtree(CORE_VENDOR / "spdlog", ignore_errors=True)
+	shutil.copytree(source, CORE_VENDOR / "spdlog")
 	print("Installed spdlog 1.17.0")
 
 
@@ -687,59 +691,65 @@ def build_faiss_openblas(platform_name: str, arch: str, system: str) -> None:
 		(faiss_install / ".gugluu-version").write_text(f"FAISS {FAISS_VERSION}\n", encoding="utf-8")
 
 
-def premake_archive() -> tuple[str, str]:
+def premake_archive() -> str:
 	system = platform.system()
 	if system == "Windows":
-		return f"premake-{PREMAKE_VERSION}-windows.zip", "zip"
+		return f"premake-{PREMAKE_VERSION}-windows.zip"
 	if system == "Linux":
-		return f"premake-{PREMAKE_VERSION}-linux.tar.gz", "tgz"
+		return f"premake-{PREMAKE_VERSION}-linux.tar.gz"
 	if system == "Darwin":
-		return f"premake-{PREMAKE_VERSION}-macosx.tar.gz", "tgz"
+		architecture = platform.machine().lower()
+		if architecture in ("x86_64", "amd64"):
+			return f"premake-{PREMAKE_VERSION}-macosx-x64.tar.gz"
+		return f"premake-{PREMAKE_VERSION}-macosx.tar.gz"
 	raise RuntimeError(f"Premake is not available for {system}")
 
 
 def find_premake() -> list[str]:
 	executable_name = "premake5.exe" if os.name == "nt" else "premake5"
+	local = ROOT / "Vendor" / "Bin" / "Premake" / executable_name
+	if local.is_file():
+		return [str(local)]
+
 	for candidate in (shutil.which("premake5"), shutil.which("premake")):
 		if candidate:
 			return [candidate]
-	local = ROOT / "Vendor" / "Bin" / "Premake" / executable_name
-	if not local.is_file():
-		filename, _ = premake_archive()
-		url = f"https://github.com/premake/premake-core/releases/download/v{PREMAKE_VERSION}/{filename}"
-		archive = download(url, DOWNLOADS / filename, PREMAKE_ARCHIVE_SHA256.get(filename))
-		staging = BUILD / "premake-staging"
-		extract_archive(archive, staging)
-		candidates = [
-			path for path in staging.rglob("*")
-			if path.is_file() and path.name.lower() in ("premake5", "premake5.exe")
-		]
-		if len(candidates) != 1:
-			raise RuntimeError(f"{filename} did not contain exactly one Premake executable")
-		local.parent.mkdir(parents=True, exist_ok=True)
-		shutil.copy2(candidates[0], local)
-		if os.name != "nt":
-			local.chmod(local.stat().st_mode | 0o111)
+
+	filename = premake_archive()
+	url = f"https://github.com/premake/premake-core/releases/download/v{PREMAKE_VERSION}/{filename}"
+	archive = download(url, DOWNLOADS / filename, PREMAKE_ARCHIVE_SHA256.get(filename))
+	staging = BUILD / "premake-staging"
+	extract_archive(archive, staging)
+	candidates = [
+		path for path in staging.rglob("*")
+		if path.is_file() and path.name.lower() in ("premake5", "premake5.exe")
+	]
+	if len(candidates) != 1:
+		raise RuntimeError(f"{filename} did not contain exactly one Premake executable")
+	local.parent.mkdir(parents=True, exist_ok=True)
+	shutil.copy2(candidates[0], local)
+	if os.name != "nt":
+		local.chmod(local.stat().st_mode | 0o111)
 	return [str(local)]
 
 
 def choose_generator(requested: str | None) -> str:
 	if requested:
-		return requested
+		return "gmake" if requested == "gmake2" else requested
 	system = platform.system()
 	if system == "Windows":
 		choices = [
 			("vs2026", "Visual Studio 2026 (.slnx)"),
 			("vs2022", "Visual Studio 2022 (.sln)"),
-			("gmake2", "GNU Make"),
+			("gmake", "GNU Make"),
 		]
 		default = "vs2026"
 	elif system == "Darwin":
-		choices = [("xcode4", "Xcode"), ("gmake2", "GNU Make")]
+		choices = [("xcode4", "Xcode"), ("gmake", "GNU Make")]
 		default = "xcode4"
 	else:
-		choices = [("gmake2", "GNU Make"), ("codelite", "CodeLite")]
-		default = "gmake2"
+		choices = [("gmake", "GNU Make"), ("codelite", "CodeLite")]
+		default = "gmake"
 
 	print("Choose a project format:")
 	for index, (_, label) in enumerate(choices, start=1):
@@ -751,7 +761,15 @@ def choose_generator(requested: str | None) -> str:
 		if answer.isdigit() and 1 <= int(answer) <= len(choices):
 			return choices[int(answer) - 1][0]
 		aliases = {choice: choice for choice, _ in choices}
-		aliases.update({"vs": "vs2026", "visual studio": "vs2026", "make": "gmake2", "xcode": "xcode4"})
+		aliases.update(
+			{
+				"vs": "vs2026",
+				"visual studio": "vs2026",
+				"make": "gmake",
+				"gmake2": "gmake",
+				"xcode": "xcode4",
+			}
+		)
 		if answer.lower() in aliases and aliases[answer.lower()] in {choice for choice, _ in choices}:
 			return aliases[answer.lower()]
 		print("Enter a listed number or generator name.")
@@ -763,46 +781,31 @@ def validate_generator(generator: str, system: str) -> None:
 	if generator == "xcode4" and system != "Darwin":
 		raise RuntimeError("Xcode project generation is available only on macOS")
 
-def generate_project(generator: str) -> None:
-	premake = find_premake()
-	# Premake 5.0.0-beta2 has no vs2026 action: generate vs2022, then retarget.
-	action = "vs2022" if generator == "vs2026" else generator
-	run(premake + [action], f"Generate {generator} project")
 
+def generate_project(generator: str) -> None:
+	run(find_premake() + [generator], f"Generate {generator} project")
 	if generator == "vs2026":
-		projects = sorted(PROJECT_DIR.glob("*.vcxproj"))
-		if not projects:
-			raise RuntimeError(f"Premake did not generate a .vcxproj in {PROJECT_DIR}")
-		for project in projects:
-			text = project.read_text(encoding="utf-8")
-			if "<PlatformToolset>v143</PlatformToolset>" not in text:
-				raise RuntimeError(f"{project.name} has no v143 toolset to retarget")
-			project.write_text(
-				text.replace("<PlatformToolset>v143</PlatformToolset>", "<PlatformToolset>v145</PlatformToolset>"),
-				encoding="utf-8",
-			)
-		entries = "".join(
-			f'  <Project Path="{escape(p.relative_to(ROOT).as_posix())}" />\n' for p in projects
-		)
 		solution = ROOT / "Gugluu.slnx"
-		solution.write_text(
-			'<?xml version="1.0" encoding="utf-8"?>\n'
-			'<Solution>\n'
-			'  <Configurations>\n'
-			'    <BuildType Name="Debug" />\n'
-			'    <BuildType Name="Release" />\n'
-			'    <Platform Name="x64" />\n'
-			'  </Configurations>\n'
-			f'{entries}'
-			'</Solution>\n',
-			encoding="utf-8",
-		)
-		(ROOT / "Gugluu.sln").unlink(missing_ok=True)  # stale v143 solution from the vs2022 action
-		print(f"Generated {solution.name}; open it in Visual Studio 2026.")
-	elif generator == "vs2022":
-		print("Generated Gugluu.sln in the repository root.")
-	else:
-		print(f"Generated the {generator} project files in the repository root.")
+		try:
+			projects = ET.parse(solution).getroot().iter("Project")
+			startup_projects = [
+				project
+				for project in projects
+				if project.get("DefaultStartup", "").lower() == "true"
+			]
+		except ET.ParseError as error:
+			raise RuntimeError(f"Premake generated an invalid {solution.name}") from error
+
+		if (
+			len(startup_projects) != 1
+			or startup_projects[0].get("Path", "").replace("\\", "/").lower()
+			!= "gugluu/gugluu.vcxproj"
+		):
+			raise RuntimeError(
+				f"Premake did not mark Gugluu as the default startup project in {solution.name}"
+			)
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(
 		description="Check/install Gugluu dependencies and generate project files (does not build the app)."
@@ -810,7 +813,7 @@ def main() -> int:
 	parser.add_argument(
 		"generator",
 		nargs="?",
-		choices=("vs2026", "vs2022", "gmake2", "xcode4", "codelite"),
+		choices=("vs2026", "vs2022", "gmake", "gmake2", "xcode4", "codelite"),
 		help="project format; omit to choose from a prompt",
 	)
 	args = parser.parse_args()

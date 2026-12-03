@@ -1,7 +1,9 @@
-#include "Gugluu/src/core/pch.h"
-#include "Gugluu/src/Tokenizer/Tokenizer.h"
+#include "Semantic-engine/src/pch.h"
+#include "Tokenizer.h"
+#include "ResourcePath.h"
 
-
+namespace SematicEngine
+{
 Tokenizer::Tokenizer(
 	const std::filesystem::path& a_FilePath)
 {
@@ -14,7 +16,7 @@ void Tokenizer::LoadVocab(
 {
 	std::ifstream vocab(a_FilePath);
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		vocab.is_open(),
 		"Failed to load vocabulary file: "
 		<< a_FilePath.string());
@@ -25,16 +27,16 @@ void Tokenizer::LoadVocab(
 
 	while (std::getline(vocab, line))
 	{
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			!line.empty(),
 			"The vocabulary contains an empty token.");
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			m_Vocabulary.emplace(std::move(line), index++).second,
 			"The vocabulary contains a duplicate token.");
 	}
 
-	GUGLUU_ASSERT(!vocab.bad(), "Failed while reading the vocabulary file.");
-	GUGLUU_ASSERT(
+	CORE_ASSERT(!vocab.bad(), "Failed while reading the vocabulary file.");
+	CORE_ASSERT(
 		!m_Vocabulary.empty(),
 		"The vocabulary is empty.");
 
@@ -51,7 +53,7 @@ void Tokenizer::LoadVocab(
 	auto unknownIterator =
 		m_Vocabulary.find("[UNK]");
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		clsIterator != m_Vocabulary.end() &&
 		sepIterator != m_Vocabulary.end() &&
 		padIterator != m_Vocabulary.end() &&
@@ -102,9 +104,9 @@ TokenizedText Tokenizer::TokenizeText(
 		result);
 
 	const std::size_t c_SequenceLength =
-		GugluuConstants::c_MaxSequenceLength;
+		Constants::c_MaxSequenceLength;
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		result.InputIds.size() == result.AttentionMask.size()
 		&& result.InputIds.size() % c_SequenceLength == 0,
 		"Tokenized input has an invalid shape.");
@@ -255,7 +257,7 @@ void Tokenizer::WordPieceTokenize(
 
 
 	if (a_Word.length() >
-		GugluuConstants::c_MaxTokenCharacters)
+		Constants::c_MaxTokenCharacters)
 	{
 		a_Output.emplace_back("[UNK]");
 		return;
@@ -275,7 +277,7 @@ void Tokenizer::WordPieceTokenize(
 	std::string candidate;
 
 	candidate.reserve(
-		GugluuConstants::c_MaxTokenCharacters + 2);
+		Constants::c_MaxTokenCharacters + 2);
 
 
 	while (start < a_Word.length())
@@ -346,10 +348,10 @@ void Tokenizer::ChunkAndConvert(
 	TokenizedText& a_Result)
 {
 	const std::size_t c_MaxSequenceLength =
-		GugluuConstants::c_MaxSequenceLength;
+		Constants::c_MaxSequenceLength;
 
 	const std::size_t c_SpecialTokenCount =
-		GugluuConstants::c_SpecialTokenCount;
+		Constants::c_SpecialTokenCount;
 
 	const std::size_t c_MaxContentLength =
 		c_MaxSequenceLength - c_SpecialTokenCount;
@@ -382,7 +384,7 @@ void Tokenizer::ChunkAndConvert(
 				a_Result.AttentionMask.emplace_back(0);
 			}
 
-			GUGLUU_ASSERT(
+			CORE_ASSERT(
 				a_Result.InputIds.size()
 				== a_Result.AttentionMask.size(),
 				"Input IDs and attention mask have different sizes.");
@@ -430,7 +432,7 @@ std::int64_t Tokenizer::GetTokenId(
 		m_Vocabulary.find(a_Token);
 
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		iterator != m_Vocabulary.end(),
 		"Token does not exist in vocabulary: "
 		<< a_Token);
@@ -444,8 +446,8 @@ TokenizedText Tokenizer::s_Tokenize(
 	const std::string& a_InputString)
 {
 	static Tokenizer s_Tokenizer(
-		UtilsGugluu::ResourcePath(
-			GugluuConstants::c_VocabularyFilePath));
+		Internal::ResourcePath(
+			Constants::c_VocabularyFilePath));
 
 
 	std::string input =
@@ -453,4 +455,5 @@ TokenizedText Tokenizer::s_Tokenize(
 
 	return s_Tokenizer.TokenizeText(
 		input);
+}
 }

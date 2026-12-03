@@ -1,7 +1,12 @@
 #pragma once
 
-#include "Gugluu/src/core/pch.h"
+#include "SemanticEngine.h"
 
+#include <onnxruntime_cxx_api.h>
+#include <vector>
+
+namespace SematicEngine
+{
 class ONNX
 {
 public:
@@ -16,3 +21,4 @@ private:
 	Ort::Session m_Session;
 	Ort::MemoryInfo m_MemoryInfo;
 };
+}

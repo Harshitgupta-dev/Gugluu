@@ -1,16 +1,17 @@
-#include "Gugluu/src/core/pch.h"
+#include "Semantic-engine/src/pch.h"
 #include "Embedding.h"
 
-
-std::vector<float> CreateEmbeddings(
+namespace SematicEngine
+{
+std::vector<float> CreateEmbeddingsImpl(
 	const TokenizedText& a_Tokenized)
 {
 	const std::size_t c_SequenceLength =
-		GugluuConstants::c_MaxSequenceLength;
+		Constants::c_MaxSequenceLength;
 	const std::size_t c_Dimensions =
-		GugluuConstants::c_EmbeddingDimensions;
+		Constants::c_EmbeddingDimensions;
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		!a_Tokenized.InputIds.empty()
 		&& a_Tokenized.InputIds.size() == a_Tokenized.AttentionMask.size()
 		&& a_Tokenized.InputIds.size() % c_SequenceLength == 0,
@@ -20,14 +21,14 @@ std::vector<float> CreateEmbeddings(
 		ONNX::s_RunModel(a_Tokenized);
 
 	const std::size_t c_TokenCount = a_Tokenized.InputIds.size();
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		c_TokenCount <= std::numeric_limits<std::size_t>::max() / c_Dimensions,
 		"Embedding tensor size exceeds the addressable range.");
 
 	const std::size_t c_ExpectedTensorSize = c_TokenCount * c_Dimensions;
 	const std::size_t c_ChunkCount = c_TokenCount / c_SequenceLength;
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		c_Tensor.size() == c_ExpectedTensorSize,
 		"ONNX output does not match the tokenized input shape.");
 
@@ -63,7 +64,7 @@ std::vector<float> CreateEmbeddings(
 		}
 
 		// Mean pooling
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			c_TokenCount > 0.0f,
 			"Chunk contains no attended tokens.");
 
@@ -88,7 +89,7 @@ std::vector<float> CreateEmbeddings(
 
 		const float c_Norm = std::sqrt(c_NormSquared);
 
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			std::isfinite(c_Norm) && c_Norm > 0.0f,
 			"Cannot normalize a zero-length embedding.");
 
@@ -101,4 +102,5 @@ std::vector<float> CreateEmbeddings(
 	}
 
 	return embeddings;
+}
 }

@@ -14,8 +14,8 @@ if host_architecture == "aarch64" or host_architecture == "arm64" then
     premake_architecture = "ARM64"
 end
 
-local faiss_root = "Gugluu/Vendor/FAISS"
-local openblas_root = "Gugluu/Vendor/openBLAS"
+local faiss_root = "Semantic-engine/vendor/FAISS"
+local openblas_root = "Semantic-engine/vendor/openBLAS"
 local openblas_debug_config = "DEBUG"
 local openblas_release_config = "RELEASE"
 if host_system ~= "windows" then
@@ -27,6 +27,7 @@ if host_system ~= "windows" then
 end
 
 outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+local allowed_file_types_path = path.getabsolute("data/AllowedFileTypes.txt")
 
 workspace "Gugluu"
     location "."
@@ -37,7 +38,7 @@ workspace "Gugluu"
     language "C++"
     cppdialect "C++20"
     staticruntime "Off"
-    flags { "MultiProcessorCompile" }
+    multiprocessorcompile "On"
 
     filter "configurations:Debug"
         symbols "On"
@@ -64,32 +65,56 @@ workspace "Gugluu"
 
     filter {}
 
-project "Gugluu"
-kind "ConsoleApp"
-targetname "Gugluu"
-location "./Gugluu"
-targetdir("Bin/" .. outputdir .. "/%{prj.name}")
-objdir("Bin-Int/" .. outputdir .. "/%{prj.name}")
-debugdir "Gugluu"
+project "core"
+    kind "StaticLib"
+    targetname "core"
+    location "./core"
+    pic "On"
+    targetdir("Bin/" .. outputdir .. "/%{prj.name}")
+    objdir("Bin-Int/" .. outputdir .. "/%{prj.name}")
 
     files {
-        "./Gugluu/src/**.cpp",
-        "./Gugluu/src/**.h",
+        "./core/src/**.cpp",
+        "./core/src/**.h",
+    }
+
+    includedirs {
+        "./core/src",
+        "./core/vendor/spdlog/include",
+    }
+
+project "Semantic-engine"
+    kind "SharedLib"
+    targetname "Semantic-engine"
+    location "./Semantic-engine"
+    pic "On"
+    targetdir("Bin/" .. outputdir .. "/Gugluu")
+    objdir("Bin-Int/" .. outputdir .. "/%{prj.name}")
+    defines { "SEMANTIC_ENGINE_BUILD" }
+
+    files {
+        "./Semantic-engine/src/**.cpp",
+        "./Semantic-engine/src/**.h",
     }
 
     includedirs {
         ".",
-        "./Gugluu/src",
-        "./Gugluu/Vendor/spdlog/include",
+        "./Semantic-engine/src",
+        "./core/src",
+        "./core/vendor/spdlog/include",
         faiss_root .. "/Release/include",
         openblas_root .. "/" .. openblas_release_config .. "/include/openblas",
-        "./Gugluu/Vendor/ONNX/include",
+        "./Semantic-engine/vendor/ONNX/include",
     }
 
-    pchheader "Gugluu/src/core/pch.h"
-    pchsource "Gugluu/src/core/pch.cpp"
+    pchheader "Semantic-engine/src/pch.h"
+    pchsource "Semantic-engine/src/pch.cpp"
 
-    libdirs { "./Gugluu/Vendor/ONNX/lib" }
+    postbuildcommands {
+        '{COPYDIR} "%{prj.location}/vendor/Model" "%{cfg.targetdir}/Semantic-engine/vendor/Model"',
+    }
+
+    libdirs { "./Semantic-engine/vendor/ONNX/lib" }
 
     filter "configurations:Debug"
         libdirs {
@@ -105,30 +130,69 @@ debugdir "Gugluu"
 
     filter {}
 
-    links { "faiss", "openblas" }
+    links { "core", "faiss", "openblas" }
 
     filter "system:windows"
         links { "onnxruntime" }
-        debugenvs { "PATH=" .. path.getabsolute("Gugluu/Vendor/ONNX/lib") .. ";%PATH%" }
+        debugenvs { "PATH=" .. path.getabsolute("Semantic-engine/vendor/ONNX/lib") .. ";%PATH%" }
         postbuildcommands {
-            '{COPY} "%{prj.location}/Vendor/ONNX/lib/onnxruntime.dll" "%{cfg.targetdir}"',
-            '{COPY} "%{prj.location}/Vendor/ONNX/lib/onnxruntime_providers_shared.dll" "%{cfg.targetdir}"',
+            '{COPY} "%{prj.location}/vendor/ONNX/lib/onnxruntime.dll" "%{cfg.targetdir}"',
+            '{COPY} "%{prj.location}/vendor/ONNX/lib/onnxruntime_providers_shared.dll" "%{cfg.targetdir}"',
         }
 
     filter "system:linux"
         links { "onnxruntime" }
-        debugenvs { "LD_LIBRARY_PATH=" .. path.getabsolute("Gugluu/Vendor/ONNX/lib") .. ":$LD_LIBRARY_PATH" }
+        debugenvs { "LD_LIBRARY_PATH=" .. path.getabsolute("Semantic-engine/vendor/ONNX/lib") .. ":$LD_LIBRARY_PATH" }
         postbuildcommands {
-            '{COPY} "%{prj.location}/Vendor/ONNX/lib/libonnxruntime.so" "%{cfg.targetdir}"',
-            '{COPY} "%{prj.location}/Vendor/ONNX/lib/libonnxruntime_providers_shared.so" "%{cfg.targetdir}"',
+            '{COPY} "%{prj.location}/vendor/ONNX/lib/libonnxruntime.so" "%{cfg.targetdir}"',
+            '{COPY} "%{prj.location}/vendor/ONNX/lib/libonnxruntime_providers_shared.so" "%{cfg.targetdir}"',
         }
 
     filter "system:macosx"
         links { "onnxruntime" }
-        debugenvs { "DYLD_LIBRARY_PATH=" .. path.getabsolute("Gugluu/Vendor/ONNX/lib") .. ":$DYLD_LIBRARY_PATH" }
+        debugenvs { "DYLD_LIBRARY_PATH=" .. path.getabsolute("Semantic-engine/vendor/ONNX/lib") .. ":$DYLD_LIBRARY_PATH" }
         postbuildcommands {
-            '{COPY} "%{prj.location}/Vendor/ONNX/lib/libonnxruntime.dylib" "%{cfg.targetdir}"',
-            '{COPY} "%{prj.location}/Vendor/ONNX/lib/libonnxruntime_providers_shared.dylib" "%{cfg.targetdir}"',
+            '{COPY} "%{prj.location}/vendor/ONNX/lib/libonnxruntime.dylib" "%{cfg.targetdir}"',
+            '{COPY} "%{prj.location}/vendor/ONNX/lib/libonnxruntime_providers_shared.dylib" "%{cfg.targetdir}"',
         }
+
+    filter {}
+
+project "Gugluu"
+    kind "ConsoleApp"
+    targetname "Gugluu"
+    location "./Gugluu"
+    targetdir("Bin/" .. outputdir .. "/%{prj.name}")
+    objdir("Bin-Int/" .. outputdir .. "/%{prj.name}")
+    debugdir "Gugluu"
+
+    files {
+        "./Gugluu/src/**.cpp",
+        "./Gugluu/src/**.h",
+    }
+
+    includedirs {
+        ".",
+        "./Gugluu/src",
+        "./Semantic-engine/src",
+        "./core/src",
+        "./core/vendor/spdlog/include",
+    }
+
+    pchheader "Gugluu/src/core/pch.h"
+    pchsource "Gugluu/src/core/pch.cpp"
+
+    links { "core", "Semantic-engine" }
+
+    postbuildcommands {
+        '{MKDIR} "%{cfg.targetdir}/data"',
+        '{COPY} "' .. allowed_file_types_path .. '" "%{cfg.targetdir}/data"',
+    }
+
+    filter "system:linux"
+        linkoptions { "-Wl,-rpath,$ORIGIN" }
+
+    filter "system:macosx"
+        linkoptions { "-Wl,-rpath,@loader_path" }
 
     filter {}

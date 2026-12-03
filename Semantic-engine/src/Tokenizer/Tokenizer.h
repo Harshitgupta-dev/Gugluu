@@ -1,7 +1,13 @@
 #pragma once
 
-#include "Gugluu/src/core/pch.h"
+#include "SemanticEngine.h"
 
+#include <functional>
+#include <string_view>
+#include <unordered_map>
+
+namespace SematicEngine
+{
 struct VocabHash
 {
 	using is_transparent = void;
@@ -83,3 +89,4 @@ private:
 	std::int64_t m_SEPId = 0;
 	std::int64_t m_PADId = 0;
 };
+}

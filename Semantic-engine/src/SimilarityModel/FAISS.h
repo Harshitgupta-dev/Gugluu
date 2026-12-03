@@ -1,18 +1,14 @@
 #pragma once
 
-#include "Gugluu/src/core/Constants.h"
+#include "Constants.h"
+#include "SemanticEngine.h"
 
 #include <faiss/IndexFlat.h>
-#include <vector>
 #include <cstddef>
+#include <vector>
 
-
-struct SimilarityResult
+namespace SematicEngine
 {
-    std::size_t ChunkIndex;
-    float Similarity;
-};
-
 class FAISS
 {
 public:
@@ -39,6 +35,7 @@ private:
 
 private:
     faiss::IndexFlatIP m_Index{
-        static_cast<faiss::idx_t>(GugluuConstants::c_EmbeddingDimensions) };
+        static_cast<faiss::idx_t>(Constants::c_EmbeddingDimensions) };
     bool m_Initialized = false;
 };
+}

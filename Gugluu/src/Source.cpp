@@ -1,9 +1,7 @@
 #include "Gugluu/src/core/pch.h"
-#include "Gugluu/src/Embedding/Embedding.h"
 #include "Gugluu/src/FileEmbeddings/DataLoader.h"
-#include "Gugluu/src/SimilarityModel/FAISS.h"
-#include "Gugluu/src/Tokenizer/Tokenizer.h"
 #include "Gugluu/src/FileEmbeddings/FileRanker.h"
+#include "Semantic-engine/src/SemanticEngine.h"
 
 namespace
 {
@@ -19,17 +17,17 @@ int main()
 		DataLoader::s_Bind(
 			[](const std::vector<float>& a_Embeddings)
 			{
-				FAISS::s_Initialize(a_Embeddings);
+				SemanticEngine::InitializeSimilarityModel(a_Embeddings);
 			},
 
 			[](const TokenizedText& a_Tokenized)
 			{
-				return CreateEmbeddings(a_Tokenized);
+				return SemanticEngine::CreateEmbeddings(a_Tokenized);
 			},
 
 			[](const std::string& a_InputString)
 			{
-				return Tokenizer::s_Tokenize(a_InputString);
+				return SemanticEngine::Tokenize(a_InputString);
 			}
 		);
 
@@ -62,7 +60,8 @@ int main()
 			if (query.empty())
 				break;
 
-			const TokenizedText tokenizedQuery = Tokenizer::s_Tokenize(query);
+			const TokenizedText tokenizedQuery =
+				SemanticEngine::Tokenize(query);
 			if (tokenizedQuery.InputIds.empty())
 			{
 				LOG_WARN("The query contains no searchable text.");
@@ -70,8 +69,8 @@ int main()
 			}
 
 			const std::vector<float> queryEmbedding =
-				CreateEmbeddings(tokenizedQuery);
-			const auto chunkMatches = FAISS::s_GetSimilarityMap(
+				SemanticEngine::CreateEmbeddings(tokenizedQuery);
+			const auto chunkMatches = SemanticEngine::GetSimilarityMap(
 				queryEmbedding,
 				c_TopMatchedChunks
 			);

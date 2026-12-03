@@ -3,14 +3,11 @@
 #include <cstdint>
 #include <vector>
 
-#include "Gugluu/src/core/Macros.h"
+#include "Macros.h"
 #include "Gugluu/src/FileEmbeddings/FileRecord.h"
+#include "Semantic-engine/src/SemanticEngine.h"
 
-struct TokenizedText
-{
-    std::vector<std::int64_t> InputIds;
-    std::vector<std::int64_t> AttentionMask;
-};
+using SemanticEngine::TokenizedText;
 
 inline std::ostream& operator<<(
     std::ostream& a_Os,

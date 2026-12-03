@@ -1,4 +1,3 @@
-#include "Gugluu/src/core/pch.h"
 #include "Log.h"
 
 #include <mutex>
@@ -15,9 +14,9 @@ void Log::s_Init()
 	std::call_once(s_LoggerInitialization, []()
 		{
 			spdlog::set_pattern("%^[%T] %n: %v%$");
-			Log::s_Logger = spdlog::get("GUGLUU");
+			Log::s_Logger = spdlog::get("CORE");
 			if (!Log::s_Logger)
-				Log::s_Logger = spdlog::stdout_color_mt("GUGLUU");
+				Log::s_Logger = spdlog::stdout_color_mt("CORE");
 			Log::s_Logger->set_level(spdlog::level::trace);
 		});
 }
