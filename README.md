@@ -43,7 +43,7 @@ The setup script downloads and SHA-256 verifies:
 
 ## Setup and build
 
-From the build folder run Build.bat or Build.sh according to the system you are building the project for. This will provide you with project files according to your system like .slnx if u choose visual studio.
+Run `Build/Build.bat` on Windows or `Build/build.sh` on Linux/macOS. The setup script ensures the vendor dependencies are present, then invokes Premake directly to generate project files. It prompts for the platform's generator; you can also pass a Premake action such as `vs2026`, `vs2022`, `gmake`, `xcode4`, or `codelite` to `scripts/setup_dependencies.py`.
 
 ## Run Gugluu
 
@@ -118,15 +118,9 @@ Premake 5 and its `vs2026` generator are included in `Vendor/Bin/Premake` alongs
 
 ## Generate and build
 
-From the repository root, run `GenerateProjectVS.bat`. It runs `scripts/setup_dependencies.py` first to verify the model and ONNX Runtime dependencies, downloading missing or invalid application dependencies into `Gugluu/Vendor` and spdlog into `core/vendor` as needed. The setup script uses the pinned all-MiniLM-L6-v2 model revision and ONNX Runtime 1.31.1 Windows x64 release; downloaded files are checked against SHA-256 digests before being installed. Existing valid files are left in place. The vendor directories are intentionally excluded from Git, so a fresh clone must run this setup before building.
+From the repository root, run `Build/Build.bat` on Windows, or `Build/build.sh` on Linux/macOS. The launcher runs `scripts/setup_dependencies.py` first to verify and install missing dependencies into `Gugluu/Vendor` and `core/vendor`. The setup script uses the pinned all-MiniLM-L6-v2 model revision, ONNX Runtime 1.31.1, and platform-specific FAISS/OpenBLAS builds; downloaded archives are verified before installation. Existing valid files are left in place. The vendor directories are intentionally excluded from Git, so a fresh clone must run setup before building.
 
-After dependency setup succeeds, the batch file invokes Premake's `vs2026` action to generate the Visual Studio project and `Gugluu.slnx`. Open the solution and build the Debug or Release x64 configuration. The build copies the model assets, `AllowedFileTypes.txt`, and ONNX Runtime DLLs beside the executable.
-
-To check whether dependencies are ready without downloading or changing anything, run:
-
-```text
-python scripts/setup_dependencies.py --check
-```
+After dependency setup succeeds, the script invokes Premake's selected action to generate the project files directly from `premake5.lua`. The Windows default is Visual Studio 2026 (`vs2026`); Premake writes Gugluu as the solution's default startup project, independent of project order. If Visual Studio has already saved a different startup choice for this solution, select Gugluu once in Solution Explorer; that per-user choice is kept in Visual Studio's local solution state and is not changed by regeneration. Build the Debug or Release configuration. The build copies the model assets, `AllowedFileTypes.txt`, and ONNX Runtime libraries beside the executable.
 
 ## Run
 

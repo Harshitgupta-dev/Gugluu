@@ -37,7 +37,7 @@ workspace "Gugluu"
     language "C++"
     cppdialect "C++20"
     staticruntime "Off"
-    flags { "MultiProcessorCompile" }
+    multiprocessorcompile "On"
 
     filter "configurations:Debug"
         symbols "On"
