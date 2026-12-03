@@ -13,9 +13,13 @@ namespace GugluuConstants
         SemanticEngine::c_EmbeddingDimensions;
     inline constexpr std::size_t c_TopResultCount = 10;
 
-    // Format 1 remains readable; new saves use format 2.
-    inline constexpr std::uint32_t c_DataFormatVersion = 2;
+    // Formats 1 and 2 remain readable; new saves use format 3.
+    inline constexpr std::uint32_t c_DataFormatVersion = 3;
 
-    inline constexpr char c_AllowedFileTypesFileName[] = "AllowedFileTypes.txt";
+    inline constexpr char c_DataDirectoryName[] = "data";
+    inline constexpr char c_AllowedFileTypesFileName[] =
+        "data/AllowedFileTypes.txt";
+    inline constexpr char c_LegacyAllowedFileTypesFileName[] =
+        "AllowedFileTypes.txt";
     inline constexpr char c_DataFileName[] = "Data.gdata";
 }

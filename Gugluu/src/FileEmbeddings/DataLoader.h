@@ -46,6 +46,13 @@ private:
         bool isNew = false;
     };
 
+    struct CacheSection
+    {
+        std::filesystem::path parentDirectory;
+        std::string serializedData;
+        std::uint64_t totalData = 0;
+    };
+
 
     explicit DataLoader(std::filesystem::path a_RootDirectory);
 
@@ -56,7 +63,7 @@ private:
     void UpdateData();
     void LoadAllowedFileTypes();
     void LoadData();
-    void SaveData() const;
+    void SaveData();
 
     bool IsAllowedFileType(
         const std::filesystem::path& a_FilePath) const;
@@ -78,8 +85,10 @@ private:
 
     std::vector<FileRecord> m_Files;
     std::vector<std::string> m_AllowedFileTypes;
+    std::vector<CacheSection> m_OtherCacheSections;
 
     ChunkEmbeddings m_ChunkEmbeddings;
+    std::filesystem::path m_LegacyDataFileToRemove;
 
     std::uint64_t m_NextFileId = 0;
 

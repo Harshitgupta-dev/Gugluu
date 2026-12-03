@@ -27,6 +27,7 @@ if host_system ~= "windows" then
 end
 
 outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+local allowed_file_types_path = path.getabsolute("data/AllowedFileTypes.txt")
 
 workspace "Gugluu"
     location "."
@@ -182,6 +183,11 @@ project "Gugluu"
     pchsource "Gugluu/src/core/pch.cpp"
 
     links { "core", "Semantic-engine" }
+
+    postbuildcommands {
+        '{MKDIR} "%{cfg.targetdir}/data"',
+        '{COPY} "' .. allowed_file_types_path .. '" "%{cfg.targetdir}/data"',
+    }
 
     filter "system:linux"
         linkoptions { "-Wl,-rpath,$ORIGIN" }

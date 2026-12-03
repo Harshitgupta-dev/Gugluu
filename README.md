@@ -29,7 +29,8 @@ Gugluu
 ├── scripts/
 │   └── setup_dependencies.py
 ├── Build/
-├── AllowedFileTypes.txt
+├── data/
+│   └── AllowedFileTypes.txt
 ├── premake5.lua
 └── Vendor/Bin/Premake/
 ```
@@ -72,7 +73,7 @@ Only one directory argument is accepted. Running with more than one argument exi
 
 ## Indexed file types
 
-`AllowedFileTypes.txt` controls extension filtering. The default configuration includes source code, text, Markdown, JSON, XML, CSS, and HTML files:
+`data/AllowedFileTypes.txt` controls extension filtering. The default configuration includes source code, text, Markdown, JSON, XML, CSS, and HTML files:
 
 ```text
 .h
@@ -96,15 +97,9 @@ Each configured extension must start with `.` and contain only letters, digits, 
 Files are break into chunks of 256 tokens and then converted into 384 dimensional vector as embeddings. then cosine similarity is used and most relevant files are found by considering the similarity of those chunks to the query ranking them.
 
 ## Cache behavior
-The persisted cache is written beside the running executable as:
+The cache is written to the repository's top-level `data/Data.gdata`, not beside the executable. Format 3 stores a line-indexed section for each parent directory, so indexing another directory adds or updates its section without replacing other directories' embeddings. Each section stores file paths, sizes, modification times, IDs, and embeddings; missing entries are removed only from the directory currently scanned.
 
-```text
-Data.gdata
-```
-
-The cache stores file paths, file sizes, modification times, IDs, and embeddings. Gugluu reloads it, re-embeds files whose size or modification time changed, removes entries for missing files during a complete scan, and rewrites the cache after indexing.
-
-Delete `Data.gdata` to force a fresh index. If the cache reports an invalid format or invalid embeddings, delete it and rerun Gugluu.
+Formats 1 and 2 are read as legacy single-directory caches and rewritten as format 3 the next time indexing saves successfully. Caches from prior versions beside the executable or in its `data` folder are detected and migrated to the repository's `data/Data.gdata`. Delete `data/Data.gdata` to force a fresh index. If the cache reports an invalid format or invalid embeddings, delete it and rerun Gugluu.
 # Gugluu
 
 Gugluu is a local semantic file-search application written in C++20. It creates text embeddings with the all-MiniLM-L6-v2 ONNX model and ranks files by cosine similarity.
@@ -128,13 +123,13 @@ After dependency setup succeeds, the script invokes Premake's selected action to
 
 Run `Gugluu.exe [directory-to-index]`. If the directory is omitted, Gugluu prompts for it. Gugluu then prompts for a search query. The selected directory is scanned recursively; symbolic links to files are considered, but directory links are not traversed.
 
-`AllowedFileTypes.txt` is stored at the repository root during development. For packaged runs, place it beside the executable. Put one dot-prefixed extension per line (for example, `.cpp`). Blank lines and lines beginning with `#` are ignored. Extensions are matched case-insensitively. Missing or invalid configuration is reported as an error.
+`data/AllowedFileTypes.txt` is stored in the repository during development and staged under `data` beside the executable during builds. Put one dot-prefixed extension per line (for example, `.cpp`). Blank lines and lines beginning with `#` are ignored. Extensions are matched case-insensitively. Missing or invalid configuration is reported as an error.
 
-The `Data.gdata` index cache is stored beside the executable. It is a regenerable local cache; do not treat it as a portable backup.
+The `data/Data.gdata` index cache is stored in the repository's top-level `data` directory so it is easy to inspect and reset while developing. It supports multiple indexed parent directories and is regenerable local data; do not treat it as a portable backup.
 
 ## Current limitations
 
 - Search and indexing run in one console process; there is no background watcher or interactive multi-query session.
 - The current tokenizer is byte-oriented and is not a complete Unicode BERT tokenizer.
-- The cache format is application-specific and has no migration mechanism yet.
+- The cache format is application-specific; format 1/2 caches are migrated to format 3 on save.
 - Search results are ranked against an average normalized file embedding, so very long files are represented coarsely.
