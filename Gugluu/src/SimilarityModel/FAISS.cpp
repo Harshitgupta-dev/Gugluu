@@ -8,7 +8,7 @@ namespace
 
     void Normalize(float* a_Embedding, std::size_t a_Dimensions)
     {
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             a_Embedding != nullptr && a_Dimensions != 0,
             "Cannot normalize an empty embedding.");
 
@@ -16,18 +16,18 @@ namespace
         for (std::size_t i = 0; i < a_Dimensions; ++i)
         {
             const float c_Value = a_Embedding[i];
-            GUGLUU_ASSERT(
+            CORE_ASSERT(
                 std::isfinite(c_Value),
                 "Embedding contains a non-finite value.");
             c_NormSquared += static_cast<double>(c_Value) * c_Value;
         }
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             std::isfinite(c_NormSquared) && c_NormSquared > 0.0,
             "Cannot normalize a zero-length embedding.");
 
         const double c_Norm = std::sqrt(c_NormSquared);
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             std::isfinite(c_Norm) && c_Norm > 0.0,
             "Embedding norm is invalid.");
 
@@ -56,13 +56,13 @@ std::vector<SimilarityResult> FAISS::s_GetSimilarityMap(
 
 void FAISS::Initialize(const std::vector<float>& a_Embeddings)
 {
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         a_Embeddings.size() % c_EmbeddingDimension == 0,
         "Embedding array size is not divisible by the embedding dimension.");
 
     const std::size_t c_ChunkCount =
         a_Embeddings.size() / c_EmbeddingDimension;
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         c_ChunkCount <= static_cast<std::size_t>(
             (std::numeric_limits<faiss::idx_t>::max)()),
         "Embedding count exceeds FAISS's supported index range.");
@@ -93,8 +93,8 @@ std::vector<SimilarityResult> FAISS::GetSimilarityMap(
     const std::vector<float>& a_QueryEmbedding,
     std::size_t a_TopK) const
 {
-    GUGLUU_ASSERT(m_Initialized, "FAISS has not been initialized.");
-    GUGLUU_ASSERT(
+    CORE_ASSERT(m_Initialized, "FAISS has not been initialized.");
+    CORE_ASSERT(
         a_QueryEmbedding.size() == c_EmbeddingDimension,
         "Query embedding has an invalid dimension.");
 
@@ -125,7 +125,7 @@ std::vector<SimilarityResult> FAISS::GetSimilarityMap(
         if (c_Labels[i] < 0)
             continue;
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             c_Labels[i] < m_Index.ntotal && std::isfinite(c_Scores[i]),
             "FAISS returned an invalid search result.");
         c_Results.push_back({

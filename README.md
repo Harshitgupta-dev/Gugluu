@@ -18,28 +18,28 @@ It recursively indexes files in a selected directory, generates sentence embeddi
 
 ```text
 Gugluu
-│
+├── core/
+│   ├── src/       # Reusable logging and assertion utilities
+│   └── vendor/    # spdlog
 ├── Gugluu/
 │   ├── src/
-│   └── Vendor/ 
-│                    
+│   └── Vendor/    # ONNX Runtime, FAISS, OpenBLAS, and model assets
 ├── scripts/
-│   └── setup_dependencies.py 
-│    
+│   └── setup_dependencies.py
 ├── Build/
-│
 ├── AllowedFileTypes.txt
 ├── premake5.lua
-│
 └── Vendor/Bin/Premake/
 ```
+Premake builds `core` as a static library (`core.lib`) and links it into Gugluu. The reusable public headers are in `core/src`.
+
 The setup script downloads and SHA-256 verifies:
 
 - ONNX Runtime 1.31.1 for Windows x64
 - `all-MiniLM-L6-v2/model.onnx`
 - The matching vocabulary and tokenizer assets
-- Installs and build FAISS and openBLAS used in program
-- installs logging library spdlog
+- Builds FAISS and OpenBLAS used by the program
+- Installs spdlog under `core/vendor` for the reusable core library
 
 ## Setup and build
 
@@ -118,7 +118,7 @@ Premake 5 and its `vs2026` generator are included in `Vendor/Bin/Premake` alongs
 
 ## Generate and build
 
-From the repository root, run `GenerateProjectVS.bat`. It runs `scripts/setup_dependencies.py` first to verify the model and ONNX Runtime dependencies, downloading missing or invalid files into `Gugluu/Vendor` as needed. The setup script uses the pinned all-MiniLM-L6-v2 model revision and ONNX Runtime 1.31.1 Windows x64 release; downloaded files are checked against SHA-256 digests before being installed. Existing valid files are left in place. The vendor directory is intentionally excluded from Git, so a fresh clone must run this setup before building.
+From the repository root, run `GenerateProjectVS.bat`. It runs `scripts/setup_dependencies.py` first to verify the model and ONNX Runtime dependencies, downloading missing or invalid application dependencies into `Gugluu/Vendor` and spdlog into `core/vendor` as needed. The setup script uses the pinned all-MiniLM-L6-v2 model revision and ONNX Runtime 1.31.1 Windows x64 release; downloaded files are checked against SHA-256 digests before being installed. Existing valid files are left in place. The vendor directories are intentionally excluded from Git, so a fresh clone must run this setup before building.
 
 After dependency setup succeeds, the batch file invokes Premake's `vs2026` action to generate the Visual Studio project and `Gugluu.slnx`. Open the solution and build the Debug or Release x64 configuration. The build copies the model assets, `AllowedFileTypes.txt`, and ONNX Runtime DLLs beside the executable.
 

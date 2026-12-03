@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "Gugluu/src/core/Macros.h"
+#include "Macros.h"
 #include "Gugluu/src/FileEmbeddings/FileRecord.h"
 
 struct TokenizedText

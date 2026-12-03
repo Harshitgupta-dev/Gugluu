@@ -20,7 +20,7 @@ namespace
         TokenizedText& a_Destination,
         const TokenizedText& a_Source)
     {
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             a_Source.InputIds.size() == a_Source.AttentionMask.size(),
             "Token IDs and attention mask have different sizes.");
 
@@ -39,7 +39,7 @@ namespace
 DataLoader::DataLoader(std::filesystem::path a_RootDirectory) :
     m_RootDirectory(std::filesystem::weakly_canonical(a_RootDirectory))
 {
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         std::filesystem::is_directory(m_RootDirectory),
         "The indexing root is not a directory: "
         << m_RootDirectory.string());
@@ -60,7 +60,7 @@ void DataLoader::s_Bind(
     CreateEmbeddingsCallback a_CreateEmbeddings,
     TokenizeCallback a_Tokenize)
 {
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         a_Initialize && a_CreateEmbeddings && a_Tokenize,
         "DataLoader received an invalid callback.");
 
@@ -72,7 +72,7 @@ void DataLoader::s_Bind(
 DataLoader::Data DataLoader::s_GetData(
     const std::filesystem::path& a_RootDirectory)
 {
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         s_InitializeCallback
         && s_CreateEmbeddingsCallback
         && s_TokenizeCallback,
@@ -107,7 +107,7 @@ void DataLoader::LoadAllowedFileTypes()
 
     std::ifstream input(fileTypesPath);
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         input.is_open(),
         "Unable to open allowed file types: " << fileTypesPath.string());
 
@@ -140,7 +140,7 @@ void DataLoader::LoadAllowedFileTypes()
                         || character == '-';
                 });
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             validExtension,
             "Invalid file extension in "
             << fileTypesPath.string() << ": " << extension);
@@ -154,10 +154,10 @@ void DataLoader::LoadAllowedFileTypes()
         }
     }
 
-    GUGLUU_ASSERT(!input.bad(),
+    CORE_ASSERT(!input.bad(),
         "Failed while reading allowed file types.");
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         !m_AllowedFileTypes.empty(),
         "No allowed file types are configured in "
         << fileTypesPath.string());
@@ -182,19 +182,19 @@ void DataLoader::ReplaceChunks(
     constexpr std::uint64_t dimensions =
         GugluuConstants::c_EmbeddingDimensions;
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         a_Embeddings.size() % dimensions == 0,
         "Embedding count is not divisible by embedding dimensions.");
 
     const std::uint64_t oldChunkId = a_Record.GetChunkId();
     const std::uint64_t oldChunkCount = a_Record.GetChunkCount();
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         oldChunkId <= m_ChunkEmbeddings.owner.size()
         && oldChunkCount <= m_ChunkEmbeddings.owner.size() - oldChunkId,
         "Invalid owner range while replacing chunks.");
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         oldChunkId <=
         std::numeric_limits<std::size_t>::max() / dimensions,
         "Embedding offset exceeds the addressable range.");
@@ -205,7 +205,7 @@ void DataLoader::ReplaceChunks(
     const std::size_t oldFloatCount =
         static_cast<std::size_t>(oldChunkCount * dimensions);
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         floatStart <= m_ChunkEmbeddings.embeddings.size()
         && oldFloatCount
         <= m_ChunkEmbeddings.embeddings.size() - floatStart,
@@ -271,7 +271,7 @@ void DataLoader::RecomputeChunkIds()
         nextChunkId += chunkCount;
     }
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         nextChunkId == m_ChunkEmbeddings.owner.size(),
         "File chunk ranges do not cover the owner array.");
 }
@@ -332,7 +332,7 @@ void DataLoader::UpdateData()
                 {
                     const std::size_t index = existingPath->second;
 
-                    GUGLUU_ASSERT(
+                    CORE_ASSERT(
                         index < m_Files.size(),
                         "Existing file index is outside m_Files.");
 
@@ -351,7 +351,7 @@ void DataLoader::UpdateData()
                 const std::size_t sequenceLength =
                     GugluuConstants::c_MaxSequenceLength;
 
-                GUGLUU_ASSERT(
+                CORE_ASSERT(
                     tokenized.InputIds.size() == tokenized.AttentionMask.size()
                     && tokenized.InputIds.size() % sequenceLength == 0,
                     "Tokenizer returned an invalid tokenized shape.");
@@ -366,7 +366,7 @@ void DataLoader::UpdateData()
 
                 if (isNew)
                 {
-                    GUGLUU_ASSERT(
+                    CORE_ASSERT(
                         m_NextFileId
                         != std::numeric_limits<std::uint64_t>::max(),
                         "File ID space exhausted.");
@@ -560,7 +560,7 @@ void DataLoader::UpdateData()
         {
             const auto existingPath = existingPaths.find(pending->path);
 
-            GUGLUU_ASSERT(
+            CORE_ASSERT(
                 existingPath != existingPaths.end()
                 && existingPath->second < m_Files.size(),
                 "An existing file record disappeared during indexing.");
@@ -840,7 +840,7 @@ void DataLoader::SaveData() const
 
     std::ofstream output(temporaryPath, std::ios::trunc);
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         output,
         "Unable to open data file for writing: "
         << temporaryPath.string());
@@ -880,12 +880,12 @@ void DataLoader::SaveData() const
         const std::uint64_t chunkId = record->GetChunkId();
         const std::uint64_t chunkCount = record->GetChunkCount();
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             chunkId <= m_ChunkEmbeddings.owner.size()
             && chunkCount <= m_ChunkEmbeddings.owner.size() - chunkId,
             "Invalid owner range while saving data.");
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             chunkId <=
             std::numeric_limits<std::size_t>::max() / dimensions,
             "Embedding offset exceeds the addressable range.");
@@ -896,7 +896,7 @@ void DataLoader::SaveData() const
         const std::size_t floatCount =
             static_cast<std::size_t>(chunkCount * dimensions);
 
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             floatStart <= m_ChunkEmbeddings.embeddings.size()
             && floatCount
             <= m_ChunkEmbeddings.embeddings.size() - floatStart,
@@ -907,7 +907,7 @@ void DataLoader::SaveData() const
             const std::size_t ownerIndex =
                 static_cast<std::size_t>(chunkId + chunk);
 
-            GUGLUU_ASSERT(
+            CORE_ASSERT(
                 m_ChunkEmbeddings.owner[ownerIndex] == record->GetId(),
                 "Embedding owner does not match its file record.");
 
@@ -931,18 +931,18 @@ void DataLoader::SaveData() const
 
     output.flush();
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         output,
         "Failed while writing data file: " << temporaryPath.string());
 
     output.close();
 
-    GUGLUU_ASSERT(
+    CORE_ASSERT(
         output,
         "Failed while closing data file: " << temporaryPath.string());
 
     #ifdef _WIN32
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             MoveFileExW(
                 temporaryPath.c_str(),
                 dataFilePath.c_str(),
@@ -951,7 +951,7 @@ void DataLoader::SaveData() const
     #else
         std::error_code renameError;
         std::filesystem::rename(temporaryPath, dataFilePath, renameError);
-        GUGLUU_ASSERT(
+        CORE_ASSERT(
             !renameError,
             "Unable to replace data file: " << renameError.message());
     #endif

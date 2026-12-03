@@ -14,7 +14,7 @@ void Tokenizer::LoadVocab(
 {
 	std::ifstream vocab(a_FilePath);
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		vocab.is_open(),
 		"Failed to load vocabulary file: "
 		<< a_FilePath.string());
@@ -25,16 +25,16 @@ void Tokenizer::LoadVocab(
 
 	while (std::getline(vocab, line))
 	{
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			!line.empty(),
 			"The vocabulary contains an empty token.");
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			m_Vocabulary.emplace(std::move(line), index++).second,
 			"The vocabulary contains a duplicate token.");
 	}
 
-	GUGLUU_ASSERT(!vocab.bad(), "Failed while reading the vocabulary file.");
-	GUGLUU_ASSERT(
+	CORE_ASSERT(!vocab.bad(), "Failed while reading the vocabulary file.");
+	CORE_ASSERT(
 		!m_Vocabulary.empty(),
 		"The vocabulary is empty.");
 
@@ -51,7 +51,7 @@ void Tokenizer::LoadVocab(
 	auto unknownIterator =
 		m_Vocabulary.find("[UNK]");
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		clsIterator != m_Vocabulary.end() &&
 		sepIterator != m_Vocabulary.end() &&
 		padIterator != m_Vocabulary.end() &&
@@ -104,7 +104,7 @@ TokenizedText Tokenizer::TokenizeText(
 	const std::size_t c_SequenceLength =
 		GugluuConstants::c_MaxSequenceLength;
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		result.InputIds.size() == result.AttentionMask.size()
 		&& result.InputIds.size() % c_SequenceLength == 0,
 		"Tokenized input has an invalid shape.");
@@ -382,7 +382,7 @@ void Tokenizer::ChunkAndConvert(
 				a_Result.AttentionMask.emplace_back(0);
 			}
 
-			GUGLUU_ASSERT(
+			CORE_ASSERT(
 				a_Result.InputIds.size()
 				== a_Result.AttentionMask.size(),
 				"Input IDs and attention mask have different sizes.");
@@ -430,7 +430,7 @@ std::int64_t Tokenizer::GetTokenId(
 		m_Vocabulary.find(a_Token);
 
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		iterator != m_Vocabulary.end(),
 		"Token does not exist in vocabulary: "
 		<< a_Token);

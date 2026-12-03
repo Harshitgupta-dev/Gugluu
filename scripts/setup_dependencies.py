@@ -22,7 +22,7 @@ from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "Gugluu" / "Vendor"
-PROJECT_DIR = ROOT / "Gugluu"
+CORE_VENDOR = ROOT / "core" / "vendor"
 BUILD = ROOT / "Build" / "Dependencies"
 DOWNLOADS = BUILD / "downloads"
 PREMAKE_VERSION = "5.0.0-beta2"
@@ -489,7 +489,7 @@ def ensure_runtime_assets(system: str, arch: str) -> None:
 
 
 def ensure_spdlog() -> None:
-	header = VENDOR / "spdlog" / "include" / "spdlog" / "spdlog.h"
+	header = CORE_VENDOR / "spdlog" / "include" / "spdlog" / "spdlog.h"
 	if header.is_file():
 		print("Using vendored spdlog")
 		return
@@ -502,8 +502,9 @@ def ensure_spdlog() -> None:
 	source = staging / "spdlog-1.17.0"
 	if not (source / "include" / "spdlog" / "spdlog.h").is_file():
 		raise RuntimeError("The spdlog archive did not contain its expected headers")
-	shutil.rmtree(VENDOR / "spdlog", ignore_errors=True)
-	shutil.copytree(source, VENDOR / "spdlog")
+	CORE_VENDOR.mkdir(parents=True, exist_ok=True)
+	shutil.rmtree(CORE_VENDOR / "spdlog", ignore_errors=True)
+	shutil.copytree(source, CORE_VENDOR / "spdlog")
 	print("Installed spdlog 1.17.0")
 
 
@@ -770,9 +771,16 @@ def generate_project(generator: str) -> None:
 	run(premake + [action], f"Generate {generator} project")
 
 	if generator == "vs2026":
-		projects = sorted(PROJECT_DIR.glob("*.vcxproj"))
+		projects = sorted(
+			project
+			for project in ROOT.rglob("*.vcxproj")
+			if not any(
+				part.lower() in {".git", ".vs", "bin", "bin-int", "build", "vendor"}
+				for part in project.relative_to(ROOT).parts
+			)
+		)
 		if not projects:
-			raise RuntimeError(f"Premake did not generate a .vcxproj in {PROJECT_DIR}")
+			raise RuntimeError(f"Premake did not generate .vcxproj files under {ROOT}")
 		for project in projects:
 			text = project.read_text(encoding="utf-8")
 			if "<PlatformToolset>v143</PlatformToolset>" not in text:

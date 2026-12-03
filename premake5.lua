@@ -64,6 +64,23 @@ workspace "Gugluu"
 
     filter {}
 
+project "core"
+    kind "StaticLib"
+    targetname "core"
+    location "./core"
+    targetdir("Bin/" .. outputdir .. "/%{prj.name}")
+    objdir("Bin-Int/" .. outputdir .. "/%{prj.name}")
+
+    files {
+        "./core/src/**.cpp",
+        "./core/src/**.h",
+    }
+
+    includedirs {
+        "./core/src",
+        "./core/vendor/spdlog/include",
+    }
+
 project "Gugluu"
 kind "ConsoleApp"
 targetname "Gugluu"
@@ -80,7 +97,8 @@ debugdir "Gugluu"
     includedirs {
         ".",
         "./Gugluu/src",
-        "./Gugluu/Vendor/spdlog/include",
+        "./core/src",
+        "./core/vendor/spdlog/include",
         faiss_root .. "/Release/include",
         openblas_root .. "/" .. openblas_release_config .. "/include/openblas",
         "./Gugluu/Vendor/ONNX/include",
@@ -105,7 +123,7 @@ debugdir "Gugluu"
 
     filter {}
 
-    links { "faiss", "openblas" }
+    links { "core", "faiss", "openblas" }
 
     filter "system:windows"
         links { "onnxruntime" }

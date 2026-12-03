@@ -22,8 +22,9 @@
 *.pdb
 
 # === Dependencies ===
-# Restore all model and ONNX Runtime assets with scripts/setup_dependencies.py.
+# Restore dependency assets with scripts/setup_dependencies.py.
 Gugluu/Vendor/
+core/vendor/
 Build/dependencies/
 
 # Keep local index caches out of source control.

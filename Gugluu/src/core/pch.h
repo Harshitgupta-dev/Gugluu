@@ -27,8 +27,6 @@
 
 #include "Gugluu/src/core/Constants.h"
 #include "Gugluu/src/core/DataStructureDefinitions.h"
-#include "Gugluu/src/core/Macros.h"
+#include "Macros.h"
 #include "Gugluu/src/core/utils.h"
-#include "Gugluu/src/core/Log.h"
-
 #include <onnxruntime_cxx_api.h>

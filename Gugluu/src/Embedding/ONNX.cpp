@@ -117,14 +117,14 @@ std::vector<float> ONNX::RunModelImpl(
 			1
 		);
 
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			!result.empty(),
 			"The ONNX model returned no outputs.");
 
 		const std::vector<std::int64_t> c_OutputShape =
 			result[0].GetTensorTypeAndShapeInfo().GetShape();
 
-		GUGLUU_ASSERT(
+		CORE_ASSERT(
 			c_OutputShape.size() == 3
 			&& c_OutputShape[0]
 			== static_cast<std::int64_t>(c_BatchSize)
@@ -148,7 +148,7 @@ std::vector<float> ONNX::RunModelImpl(
 			c_OutputData + c_OutputValues);
 	}
 
-	GUGLUU_ASSERT(
+	CORE_ASSERT(
 		output.size()
 		== a_TokenizedText.InputIds.size() * c_Dimensions,
 		"The model output has an unexpected shape.");
