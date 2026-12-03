@@ -29,4 +29,3 @@
 #include "Gugluu/src/core/DataStructureDefinitions.h"
 #include "Macros.h"
 #include "Gugluu/src/core/utils.h"
-#include <onnxruntime_cxx_api.h>

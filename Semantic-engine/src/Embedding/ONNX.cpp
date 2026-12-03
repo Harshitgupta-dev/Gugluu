@@ -1,13 +1,16 @@
-#include "Gugluu/src/core/pch.h"
-#include "Gugluu/src/Embedding/ONNX.h"
+#include "Semantic-engine/src/pch.h"
+#include "ONNX.h"
+#include "ResourcePath.h"
 
+namespace SematicEngine
+{
 ONNX::ONNX() :
 	m_Environment(ORT_LOGGING_LEVEL_WARNING, "Gugluu"),
 	m_SessionOptions(),
 	m_Session(
 		m_Environment,
-		UtilsGugluu::ResourcePath(
-			GugluuConstants::c_ModelFilePath).c_str(),
+		Internal::ResourcePath(
+			Constants::c_ModelFilePath).c_str(),
 		m_SessionOptions),
 	m_MemoryInfo("Cpu", OrtAllocatorType::OrtArenaAllocator, 0, OrtMemTypeDefault)
 {
@@ -17,17 +20,17 @@ std::vector<float> ONNX::RunModelImpl(
 	const TokenizedText& a_TokenizedText)
 {
 	const std::size_t c_SequenceLength =
-		GugluuConstants::c_MaxSequenceLength;
+		Constants::c_MaxSequenceLength;
 
 	const std::size_t c_MaxBatchSize =
-		GugluuConstants::c_MaxBatchSize;
+		Constants::c_MaxBatchSize;
 
 	const std::size_t c_ChunkCount =
 		a_TokenizedText.InputIds.size() / c_SequenceLength;
 
 
 	const std::size_t c_Dimensions =
-		GugluuConstants::c_EmbeddingDimensions;
+		Constants::c_EmbeddingDimensions;
 
 	std::vector<float> output;
 	output.reserve(
@@ -132,12 +135,12 @@ std::vector<float> ONNX::RunModelImpl(
 			== static_cast<std::int64_t>(c_SequenceLength)
 			&& c_OutputShape[2]
 			== static_cast<std::int64_t>(
-				GugluuConstants::c_EmbeddingDimensions),
+				Constants::c_EmbeddingDimensions),
 			"The ONNX model returned an unexpected output shape.");
 
 		const std::size_t c_OutputValues =
 			c_BatchValues
-			* GugluuConstants::c_EmbeddingDimensions;
+			* Constants::c_EmbeddingDimensions;
 
 		const float* c_OutputData =
 			result[0].GetTensorData<float>();
@@ -160,4 +163,5 @@ std::vector<float> ONNX::s_RunModel(const TokenizedText& a_TokenizedText)
 {
 	static ONNX s_Model;
 	return s_Model.RunModelImpl(a_TokenizedText);
+}
 }

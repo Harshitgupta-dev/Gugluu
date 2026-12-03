@@ -23,7 +23,7 @@
 
 # === Dependencies ===
 # Restore dependency assets with scripts/setup_dependencies.py.
-Gugluu/Vendor/
+Semantic-engine/vendor/
 core/vendor/
 Build/dependencies/
 

@@ -1,10 +1,12 @@
-#include "Gugluu/src/core/pch.h"
+#include "Semantic-engine/src/pch.h"
 #include "FAISS.h"
 
+namespace SematicEngine
+{
 namespace
 {
     constexpr std::size_t c_EmbeddingDimension =
-        GugluuConstants::c_EmbeddingDimensions;
+        Constants::c_EmbeddingDimensions;
 
     void Normalize(float* a_Embedding, std::size_t a_Dimensions)
     {
@@ -134,4 +136,5 @@ std::vector<SimilarityResult> FAISS::GetSimilarityMap(
     }
 
     return c_Results;
+}
 }

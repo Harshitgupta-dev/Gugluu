@@ -22,8 +22,10 @@ Gugluu
 │   ├── src/       # Reusable logging and assertion utilities
 │   └── vendor/    # spdlog
 ├── Gugluu/
-│   ├── src/
-│   └── Vendor/    # ONNX Runtime, FAISS, OpenBLAS, and model assets
+│   └── src/       # Application and file-indexing code
+├── Semantic-engine/
+│   ├── src/       # Tokenizer, embeddings, similarity model, and DLL API
+│   └── vendor/    # ONNX Runtime, FAISS, OpenBLAS, and model assets
 ├── scripts/
 │   └── setup_dependencies.py
 ├── Build/
@@ -31,7 +33,7 @@ Gugluu
 ├── premake5.lua
 └── Vendor/Bin/Premake/
 ```
-Premake builds `core` as a static library (`core.lib`) and links it into Gugluu. The reusable public headers are in `core/src`.
+Premake builds `core` as a static library, `Semantic-engine` as a DLL, and links both into Gugluu. The DLL exports its C++ API in the `SematicEngine` namespace from `Semantic-engine/src/SemanticEngine.h`.
 
 The setup script downloads and SHA-256 verifies:
 
@@ -43,7 +45,7 @@ The setup script downloads and SHA-256 verifies:
 
 ## Setup and build
 
-Run `Build/Build.bat` on Windows or `Build/build.sh` on Linux/macOS. The setup script ensures the vendor dependencies are present, then invokes Premake directly to generate project files. It prompts for the platform's generator; you can also pass a Premake action such as `vs2026`, `vs2022`, `gmake`, `xcode4`, or `codelite` to `scripts/setup_dependencies.py`.
+Run `Build/Build.bat` on Windows or `Build/build.sh` on Linux/macOS. The setup script ensures the vendor dependencies are present under `Semantic-engine/vendor`, then invokes Premake directly to generate project files. It prompts for the platform's generator; you can also pass a Premake action such as `vs2026`, `vs2022`, `gmake`, `xcode4`, or `codelite` to `scripts/setup_dependencies.py`.
 
 ## Run Gugluu
 
@@ -118,15 +120,15 @@ Premake 5 and its `vs2026` generator are included in `Vendor/Bin/Premake` alongs
 
 ## Generate and build
 
-From the repository root, run `Build/Build.bat` on Windows, or `Build/build.sh` on Linux/macOS. The launcher runs `scripts/setup_dependencies.py` first to verify and install missing dependencies into `Gugluu/Vendor` and `core/vendor`. The setup script uses the pinned all-MiniLM-L6-v2 model revision, ONNX Runtime 1.31.1, and platform-specific FAISS/OpenBLAS builds; downloaded archives are verified before installation. Existing valid files are left in place. The vendor directories are intentionally excluded from Git, so a fresh clone must run setup before building.
+From the repository root, run `Build/Build.bat` on Windows, or `Build/build.sh` on Linux/macOS. The launcher runs `scripts/setup_dependencies.py` first to verify and install missing dependencies into `Semantic-engine/vendor` and `core/vendor`. The setup script uses the pinned all-MiniLM-L6-v2 model revision, ONNX Runtime 1.31.1, and platform-specific FAISS/OpenBLAS builds; downloaded archives are verified before installation. Existing valid files are left in place. The vendor directories are intentionally excluded from Git, so a fresh clone must run setup before building.
 
-After dependency setup succeeds, the script invokes Premake's selected action to generate the project files directly from `premake5.lua`. The Windows default is Visual Studio 2026 (`vs2026`); Premake writes Gugluu as the solution's default startup project, independent of project order. If Visual Studio has already saved a different startup choice for this solution, select Gugluu once in Solution Explorer; that per-user choice is kept in Visual Studio's local solution state and is not changed by regeneration. Build the Debug or Release configuration. The build copies the model assets, `AllowedFileTypes.txt`, and ONNX Runtime libraries beside the executable.
+After dependency setup succeeds, the script invokes Premake's selected action to generate the project files directly from `premake5.lua`. The Windows default is Visual Studio 2026 (`vs2026`); Premake writes Gugluu as the solution's default startup project, independent of project order. If Visual Studio has already saved a different startup choice for this solution, select Gugluu once in Solution Explorer; that per-user choice is kept in Visual Studio's local solution state and is not changed by regeneration. Build the Debug or Release configuration. The build produces `Semantic-engine.dll` beside Gugluu and copies the model assets and ONNX Runtime libraries there.
 
 ## Run
 
 Run `Gugluu.exe [directory-to-index]`. If the directory is omitted, Gugluu prompts for it. Gugluu then prompts for a search query. The selected directory is scanned recursively; symbolic links to files are considered, but directory links are not traversed.
 
-`AllowedFileTypes.txt` is stored beside the repository root during development and copied beside the executable for packaged runs. Put one dot-prefixed extension per line (for example, `.cpp`). Blank lines and lines beginning with `#` are ignored. Extensions are matched case-insensitively. Missing or invalid configuration is reported as an error.
+`AllowedFileTypes.txt` is stored at the repository root during development. For packaged runs, place it beside the executable. Put one dot-prefixed extension per line (for example, `.cpp`). Blank lines and lines beginning with `#` are ignored. Extensions are matched case-insensitively. Missing or invalid configuration is reported as an error.
 
 The `Data.gdata` index cache is stored beside the executable. It is a regenerable local cache; do not treat it as a portable backup.
 

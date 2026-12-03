@@ -1,7 +1,9 @@
-#include "Gugluu/src/core/pch.h"
-#include "Gugluu/src/Tokenizer/Tokenizer.h"
+#include "Semantic-engine/src/pch.h"
+#include "Tokenizer.h"
+#include "ResourcePath.h"
 
-
+namespace SematicEngine
+{
 Tokenizer::Tokenizer(
 	const std::filesystem::path& a_FilePath)
 {
@@ -102,7 +104,7 @@ TokenizedText Tokenizer::TokenizeText(
 		result);
 
 	const std::size_t c_SequenceLength =
-		GugluuConstants::c_MaxSequenceLength;
+		Constants::c_MaxSequenceLength;
 
 	CORE_ASSERT(
 		result.InputIds.size() == result.AttentionMask.size()
@@ -255,7 +257,7 @@ void Tokenizer::WordPieceTokenize(
 
 
 	if (a_Word.length() >
-		GugluuConstants::c_MaxTokenCharacters)
+		Constants::c_MaxTokenCharacters)
 	{
 		a_Output.emplace_back("[UNK]");
 		return;
@@ -275,7 +277,7 @@ void Tokenizer::WordPieceTokenize(
 	std::string candidate;
 
 	candidate.reserve(
-		GugluuConstants::c_MaxTokenCharacters + 2);
+		Constants::c_MaxTokenCharacters + 2);
 
 
 	while (start < a_Word.length())
@@ -346,10 +348,10 @@ void Tokenizer::ChunkAndConvert(
 	TokenizedText& a_Result)
 {
 	const std::size_t c_MaxSequenceLength =
-		GugluuConstants::c_MaxSequenceLength;
+		Constants::c_MaxSequenceLength;
 
 	const std::size_t c_SpecialTokenCount =
-		GugluuConstants::c_SpecialTokenCount;
+		Constants::c_SpecialTokenCount;
 
 	const std::size_t c_MaxContentLength =
 		c_MaxSequenceLength - c_SpecialTokenCount;
@@ -444,8 +446,8 @@ TokenizedText Tokenizer::s_Tokenize(
 	const std::string& a_InputString)
 {
 	static Tokenizer s_Tokenizer(
-		UtilsGugluu::ResourcePath(
-			GugluuConstants::c_VocabularyFilePath));
+		Internal::ResourcePath(
+			Constants::c_VocabularyFilePath));
 
 
 	std::string input =
@@ -453,4 +455,5 @@ TokenizedText Tokenizer::s_Tokenize(
 
 	return s_Tokenizer.TokenizeText(
 		input);
+}
 }

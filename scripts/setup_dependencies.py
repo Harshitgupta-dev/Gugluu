@@ -21,7 +21,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-VENDOR = ROOT / "Gugluu" / "Vendor"
+VENDOR = ROOT / "Semantic-engine" / "vendor"
 CORE_VENDOR = ROOT / "core" / "vendor"
 BUILD = ROOT / "Build" / "Dependencies"
 DOWNLOADS = BUILD / "downloads"

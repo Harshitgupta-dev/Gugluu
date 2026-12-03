@@ -1,14 +1,15 @@
-#include "Gugluu/src/core/pch.h"
+#include "Semantic-engine/src/pch.h"
 #include "Embedding.h"
 
-
-std::vector<float> CreateEmbeddings(
+namespace SematicEngine
+{
+std::vector<float> CreateEmbeddingsImpl(
 	const TokenizedText& a_Tokenized)
 {
 	const std::size_t c_SequenceLength =
-		GugluuConstants::c_MaxSequenceLength;
+		Constants::c_MaxSequenceLength;
 	const std::size_t c_Dimensions =
-		GugluuConstants::c_EmbeddingDimensions;
+		Constants::c_EmbeddingDimensions;
 
 	CORE_ASSERT(
 		!a_Tokenized.InputIds.empty()
@@ -101,4 +102,5 @@ std::vector<float> CreateEmbeddings(
 	}
 
 	return embeddings;
+}
 }
